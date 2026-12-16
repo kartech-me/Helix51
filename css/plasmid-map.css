@@ -1,0 +1,409 @@
+/**
+ * Helix51 Plasmid Map Stylesheet
+ * Styling for SVG circular and linear plasmid rendering,
+ * interactive zoom & pan controls, staggered restriction enzyme leader lines,
+ * collision-free layout, and rich cluster tooltips.
+ */
+
+.plasmid-map-wrapper {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #131d2e 0%, #0b111a 100%);
+  transition: background 0.25s ease;
+  user-select: none;
+}
+
+[data-theme="light"] .plasmid-map-wrapper {
+  background: radial-gradient(circle at center, #ffffff 0%, #f3f6f9 100%);
+}
+
+#plasmid-svg {
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  cursor: crosshair;
+  transition: filter 0.2s ease;
+}
+
+/* Cursor modes */
+.plasmid-map-wrapper.pan-mode #plasmid-svg,
+.plasmid-map-wrapper.space-pan #plasmid-svg {
+  cursor: grab !important;
+}
+
+.plasmid-map-wrapper.is-panning #plasmid-svg {
+  cursor: grabbing !important;
+}
+
+/* Floating Map Controls Overlay (Zoom & Tool Switcher) */
+.map-controls-overlay {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 30;
+  pointer-events: auto;
+}
+
+.map-control-group {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(24, 34, 52, 0.88);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+}
+
+[data-theme="light"] .map-control-group {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.map-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.map-ctrl-btn:hover {
+  background: var(--bg-tertiary);
+  color: var(--accent-primary);
+}
+
+.map-ctrl-btn.active {
+  background: var(--accent-primary);
+  color: var(--accent-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.map-zoom-label {
+  min-width: 44px;
+  text-align: center;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 0 4px;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.map-zoom-label:hover {
+  color: var(--accent-primary);
+}
+
+/* Subtle Hint Pill at bottom-left */
+.map-hint-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-sm);
+  padding: 4px 9px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 0.2s ease;
+}
+
+[data-theme="light"] .map-hint-pill {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(0, 0, 0, 0.08);
+  color: #64748b;
+}
+
+/* Backbone Ring */
+.backbone-ring {
+  stroke: #475569;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.4));
+}
+
+[data-theme="light"] .backbone-ring {
+  stroke: #334155;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.15));
+}
+
+.center-disk {
+  transition: stroke 0.2s ease;
+}
+
+.center-disk:hover {
+  stroke: var(--accent-primary);
+}
+
+.center-title {
+  fill: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.center-subtitle {
+  fill: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.center-meta {
+  fill: var(--accent-primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Features */
+.feature-arc {
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+}
+
+.feature-arc:hover {
+  filter: brightness(1.2) drop-shadow(0 0 5px rgba(255, 255, 255, 0.4));
+  stroke: #ffffff;
+  stroke-width: 2px;
+}
+
+[data-theme="light"] .feature-arc:hover {
+  stroke: #0f172a;
+}
+
+/* Restriction Enzyme Layer & Staggered Leader Lines */
+.enzymes-group {
+  transition: opacity 0.2s ease;
+}
+
+.enzyme-site-item {
+  cursor: pointer;
+  transition: opacity 0.18s ease;
+}
+
+.enzyme-site-item .enzyme-line {
+  transition: stroke 0.15s ease, stroke-width 0.15s ease, filter 0.15s ease;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.enzyme-site-item .enzyme-tick {
+  transition: r 0.15s ease, fill 0.15s ease;
+}
+
+.enzyme-site-item .enzyme-label {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  transition: fill 0.15s ease, font-size 0.15s ease, font-weight 0.15s ease;
+  user-select: none;
+}
+
+/* When hovering over an enzyme site, dim all other non-hovered sites */
+.enzymes-group.has-hovered-site .enzyme-site-item:not(.is-hovered) {
+  opacity: 0.20;
+}
+
+/* Highlighted enzyme site on hover */
+.enzyme-site-item.is-hovered .enzyme-line {
+  stroke: var(--accent-primary) !important;
+  stroke-width: 2.6px !important;
+  filter: drop-shadow(0 0 4px var(--accent-primary));
+}
+
+.enzyme-site-item.is-hovered .enzyme-tick {
+  r: 3.8 !important;
+  fill: var(--accent-primary) !important;
+}
+
+.enzyme-site-item.is-hovered .enzyme-label {
+  fill: var(--accent-primary) !important;
+  font-weight: 800 !important;
+  font-size: 11.5px !important;
+}
+
+/* Pulsing cut indicator dot on plasmid backbone */
+.cut-indicator-dot {
+  pointer-events: none;
+  animation: pulse-cut-dot 1.2s infinite ease-in-out;
+}
+
+@keyframes pulse-cut-dot {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.6; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Selection Arc */
+.selection-arc {
+  pointer-events: none;
+  animation: pulse-selection 2s infinite ease-in-out;
+}
+
+@keyframes pulse-selection {
+  0% { opacity: 0.8; }
+  50% { opacity: 0.4; }
+  100% { opacity: 0.8; }
+}
+
+/* Map Floating Tooltip */
+.helix-tooltip {
+  position: fixed;
+  display: none;
+  background-color: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(10px);
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: var(--radius-md);
+  padding: 9px 13px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  z-index: 1000;
+  max-width: 320px;
+}
+
+[data-theme="light"] .helix-tooltip {
+  background-color: rgba(255, 255, 255, 0.98);
+  border-color: #cbd5e1;
+  color: #0f172a;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.helix-tooltip strong {
+  color: var(--accent-primary);
+  font-size: 13px;
+}
+
+.helix-tooltip .badge {
+  margin: 3px 0;
+}
+
+.enzyme-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+
+[data-theme="light"] .enzyme-tooltip-header {
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+
+.coord-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+[data-theme="light"] .coord-pill {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.badge-unique {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  font-weight: 700;
+}
+
+[data-theme="light"] .badge-unique {
+  background: rgba(185, 28, 28, 0.1);
+  color: #b91c1c;
+  border-color: rgba(185, 28, 28, 0.3);
+}
+
+.tooltip-detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  margin: 2px 0;
+}
+
+.detail-label {
+  color: var(--text-muted);
+}
+
+.detail-val {
+  font-weight: 600;
+}
+
+.text-warning {
+  color: #f59e0b;
+}
+
+.tooltip-cluster-box {
+  margin-top: 6px;
+  padding: 5px 7px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: var(--radius-sm);
+}
+
+[data-theme="light"] .tooltip-cluster-box {
+  background: rgba(14, 99, 156, 0.08);
+  border-color: rgba(14, 99, 156, 0.2);
+}
+
+.cluster-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-primary);
+  margin-bottom: 3px;
+}
+
+.cluster-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.cluster-tag {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
+[data-theme="light"] .cluster-tag {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.tooltip-action-hint {
+  font-size: 9.5px;
+  font-style: italic;
+  color: var(--text-muted);
+  margin-top: 6px;
+  text-align: center;
+}

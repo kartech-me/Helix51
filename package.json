@@ -1,0 +1,28 @@
+{
+  "name": "helix51",
+  "version": "1.0.0",
+  "description": "Helix51 - Offline molecular biology suite dedicated to Rosalind Franklin (Photo 51), with circular plasmid maps, sequence editing, restriction cut visualization, primer design, cloning, and GenBank/FASTA support.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "helix51",
+    "rosalind-franklin",
+    "photo-51",
+    "molecular-biology",
+    "plasmid-map",
+    "dna-editor",
+    "restriction-enzymes",
+    "primer-design",
+    "pcr-simulation",
+    "cloning",
+    "genbank",
+    "fasta",
+    "offline"
+  ],
+  "author": "Helix51 Open Molecular Biology",
+  "license": "MIT"
+}

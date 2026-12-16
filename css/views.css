@@ -1,0 +1,367 @@
+/**
+ * Helix51 Specialized Views Stylesheet
+ * Enzymes, Features, Primers & PCR, Cloning, and Virtual Agarose Gel Simulator.
+ */
+
+.enzymes-panel, .features-panel, .primers-panel, .cloning-panel, .gel-simulator-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  padding: 16px;
+  overflow: hidden;
+  background-color: var(--bg-primary);
+}
+
+.cloning-workspace {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  padding-right: 8px;
+  scroll-behavior: smooth;
+}
+
+.cloning-workspace::-webkit-scrollbar {
+  width: 8px;
+}
+
+.cloning-workspace::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+  border-radius: 4px;
+}
+
+.cloning-workspace::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 4px;
+}
+
+.cloning-workspace::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
+
+.panel-header-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.search-box input {
+  width: 280px;
+}
+
+.filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filter-separator {
+  color: var(--border-light);
+  user-select: none;
+  font-weight: 300;
+  margin: 0 4px;
+}
+
+.overhang-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.overhang-tag.blunt {
+  background: rgba(148, 163, 184, 0.15);
+  color: var(--text-secondary);
+}
+
+.overhang-tag.sticky {
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--accent-primary);
+}
+
+.cut-pos-link {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  color: var(--accent-primary);
+  padding: 2px 5px;
+  font-size: 11px;
+  border-radius: 3px;
+  cursor: pointer;
+  margin-right: 4px;
+}
+
+.cut-pos-link:hover {
+  background-color: var(--accent-primary);
+  color: #0b0f17;
+}
+
+.color-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.strand-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+
+.strand-badge.strand-1 {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+
+.strand-badge.strand--1 {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+.strand-badge.strand-0 {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+}
+
+/* Subtabs bar for Primers */
+.subtabs-bar {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+}
+
+.subtab-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.subtab-btn:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-tertiary);
+}
+
+.subtab-btn.active {
+  color: var(--accent-primary);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.subtab-content {
+  flex: 1;
+  overflow: auto;
+}
+
+/* Cards & Form Grids */
+.card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.card h3, .card h4 {
+  margin-bottom: 8px;
+}
+
+.card p {
+  font-size: 12px;
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.range-inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.range-inputs input {
+  width: 70px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Cloning Grid */
+.cloning-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.cloning-action-bar {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.cloning-success-card, .pcr-success-card {
+  border-color: var(--color-success);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, var(--bg-card) 100%);
+}
+
+.cloning-stats-grid, .pcr-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.stat-box {
+  background-color: var(--bg-tertiary);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.stat-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.junction-details {
+  background-color: var(--bg-tertiary);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+
+/* Digest Section */
+.digest-results-section {
+  margin-top: 16px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.digest-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+/* Gel Simulator */
+.gel-viewport-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: #000000;
+  overflow: auto;
+  padding: 24px;
+}
+
+.gel-svg {
+  filter: drop-shadow(0 0 16px rgba(0, 0, 0, 0.8));
+}
+
+.gel-slab {
+  fill: #0c1220;
+  stroke: #1e293b;
+  stroke-width: 2;
+}
+
+.gel-well {
+  fill: #030712;
+  stroke: #334155;
+  stroke-width: 1.5;
+}
+
+.gel-lane-label {
+  fill: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ladder-mark-text {
+  fill: #64748b;
+  font-size: 9px;
+  font-family: var(--font-mono);
+}
+
+/* Themes for Gel */
+.theme-uv .gel-slab {
+  fill: #09081a;
+}
+.theme-uv .dna-band {
+  fill: #ff7844;
+  filter: drop-shadow(0 0 4px #ff5500);
+}
+
+.theme-blue .gel-slab {
+  fill: #04121f;
+}
+.theme-blue .dna-band {
+  fill: #00f0ff;
+  filter: drop-shadow(0 0 4px #00c8ff);
+}
+
+.theme-grayscale .gel-slab {
+  fill: #111111;
+}
+.theme-grayscale .dna-band {
+  fill: #ffffff;
+  filter: drop-shadow(0 0 2px #aaaaaa);
+}

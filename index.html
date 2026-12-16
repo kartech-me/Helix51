@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Helix51 - Molecular Biology Suite</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+  <!-- Zero external dependencies, pure offline stylesheet imports -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/plasmid-map.css">
+  <link rel="stylesheet" href="css/sequence-editor.css">
+  <link rel="stylesheet" href="css/views.css">
+  <link rel="stylesheet" href="css/modals.css">
+</head>
+<body>
+  <div id="app-container">
+    <!-- Top Navigation Bar -->
+    <header class="top-navbar">
+      <div class="brand-section" title="Helix51 — Named after Photo 51, dedicated to Rosalind Franklin (1920–1958), pioneer of DNA X-ray diffraction">
+        <span class="brand-logo-icon">🧬</span>
+        <span class="brand-title">Helix51</span>
+        <span class="brand-subtitle">In Tribute to Rosalind Franklin</span>
+      </div>
+
+      <div class="nav-actions">
+        <!-- Preloaded Sample Plasmids -->
+        <select id="sample-plasmids-select" class="sample-select" title="Load Standard Plasmids">
+          <option value="" disabled selected>📂 Load Sample Plasmid...</option>
+          <option value="pUC19">pUC19 (2,686 bp) - Cloning Vector</option>
+          <option value="pGFP">GFP Insert (795 bp) - Fluorescent Reporter</option>
+          <option value="pCas9">pCas9 (9,288 bp) - CRISPR Endonuclease</option>
+          <option value="pBlueScribe">BlueScribe (3,204 bp) - Phagemid Vector</option>
+        </select>
+
+        <button id="btn-open-file" class="btn btn-secondary">📂 Open File</button>
+        <button id="btn-export-gbk" class="btn btn-secondary">💾 Export GenBank</button>
+        <button id="btn-export-fasta" class="btn btn-secondary">📄 Export FASTA</button>
+
+        <div class="toolbar-divider"></div>
+
+        <button id="btn-network-audit" class="btn btn-secondary offline-pill" title="Inspect Offline Privacy & Network Security">
+          🛡️ Offline (Verified)
+        </button>
+
+        <button id="btn-toggle-theme" class="theme-toggle-btn" title="Toggle Day (SnapGene) / Night Theme">
+          <span id="theme-icon">🌙</span>
+          <span id="theme-text">Night Mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Command Toolbar -->
+    <div class="main-toolbar">
+      <div class="toolbar-group">
+        <button id="btn-undo" class="btn btn-secondary btn-small" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+        <button id="btn-redo" class="btn btn-secondary btn-small" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
+
+        <div class="toolbar-divider"></div>
+
+        <button id="btn-new-feature" class="btn btn-secondary btn-small">+ Feature</button>
+        <button id="btn-peptide-tags" class="btn btn-secondary btn-small" title="Browse and Insert Epitope Tags &amp; Protease Sites">🏷️ Tags &amp; Proteases</button>
+        <button id="btn-analyze-orfs" class="btn btn-secondary btn-small" title="Detect Open Reading Frames (ORFs)">🧬 ORFs</button>
+        <button id="btn-open-search" class="btn btn-secondary btn-small">🔍 Find &amp; Replace</button>
+
+        <div class="toolbar-divider"></div>
+
+        <!-- Consolidated COPY Dropdown Menu -->
+        <div class="copy-dropdown-wrapper" id="copy-dropdown-container">
+          <button id="btn-copy-menu" class="btn btn-secondary btn-small copy-btn-trigger" title="Copy sequence or amino acid translation">
+            📋 COPY ▾
+          </button>
+          <div id="copy-dropdown-menu" class="copy-dropdown-menu">
+            <button class="copy-menu-item" data-copy-type="dna-fwd">
+              <span class="copy-menu-icon">🧬</span>
+              <div class="copy-menu-info">
+                <span class="copy-menu-title">1. DNA 5' → 3' Forward</span>
+                <span class="copy-menu-desc">Standard forward strand</span>
+              </div>
+            </button>
+            <button class="copy-menu-item" data-copy-type="dna-rev">
+              <span class="copy-menu-icon">🔄</span>
+              <div class="copy-menu-info">
+                <span class="copy-menu-title">2. DNA 3' → 5' Reverse</span>
+                <span class="copy-menu-desc">Reverse complementary strand</span>
+              </div>
+            </button>
+            <div class="copy-menu-divider"></div>
+            <button class="copy-menu-item" data-copy-type="aa-single">
+              <span class="copy-menu-icon">🔤</span>
+              <div class="copy-menu-info">
+                <span class="copy-menu-title">3. Amino Acid Single Digit</span>
+                <span class="copy-menu-desc">1-letter code (e.g. MSKGE...)</span>
+              </div>
+            </button>
+            <button class="copy-menu-item" data-copy-type="aa-three">
+              <span class="copy-menu-icon">🏷️</span>
+              <div class="copy-menu-info">
+                <span class="copy-menu-title">4. Amino Acid 3 Letter Comma Separated</span>
+                <span class="copy-menu-desc">3-letter format (e.g. Met, Ser, Lys...)</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-group">
+        <div class="enzyme-controls-wrapper">
+          <label class="toggle-label"><input type="checkbox" id="chk-enzymes" checked /> Enzymes</label>
+          <select id="sel-enzyme-filter" class="small-select frame-select" title="Enzyme cut filter on Map &amp; Sequence">
+            <option value="unique" selected>Single Cutters (1-Cut)</option>
+            <option value="1-2">Single &amp; Double Cutters</option>
+            <option value="1-3">1, 2 &amp; 3 Cutters</option>
+            <option value="2-cutters">Double Cutters (2-Cut)</option>
+            <option value="3-cutters">Triple Cutters (3-Cut)</option>
+            <option value="multi">Multi-Cutters (4+ Cuts)</option>
+            <option value="6-plus">6-bp &amp; 8-bp Cutters</option>
+            <option value="blunt">Blunt Cutters</option>
+            <option value="sticky">Sticky Overhangs</option>
+            <option value="all">All Cutters</option>
+          </select>
+        </div>
+        <label class="toggle-label"><input type="checkbox" id="chk-features" checked /> Features</label>
+        <label class="toggle-label"><input type="checkbox" id="chk-primers" checked /> Primers</label>
+        <div class="translation-controls-wrapper">
+          <label class="toggle-label"><input type="checkbox" id="chk-translations" checked /> Translations</label>
+          <select id="sel-translation-frames" class="small-select frame-select" title="Reading frame selection">
+            <option value="+1">Frame +1 only</option>
+            <option value="+1,+2" selected>Frames +1 &amp; +2 (Frame Shift)</option>
+            <option value="+1,+2,+3">Frames +1, +2 &amp; +3 (All Forward)</option>
+            <option value="all6">All 6 Frames (+1..+3, -1..-3)</option>
+          </select>
+          <label class="toggle-label" title="SnapGene 3-letter amino acid code format (Met, Ala, Leu)"><input type="checkbox" id="chk-3letter" /> 3-Letter</label>
+        </div>
+        <label class="toggle-label"><input type="checkbox" id="chk-both-strands" checked /> Both Strands</label>
+      </div>
+    </div>
+
+    <!-- Collapsible Search Drawer -->
+    <div id="search-drawer" class="search-drawer"></div>
+
+    <!-- Main Workspace Area -->
+    <main class="main-workspace">
+      <div class="views-viewport">
+        <!-- View 1: Plasmid Map (SVG) -->
+        <div id="view-map" class="tab-view-container plasmid-map-wrapper active-view"></div>
+
+        <!-- View 2: Sequence Editor -->
+        <div id="view-sequence" class="tab-view-container" style="display: none;"></div>
+
+        <!-- View 3: Enzymes -->
+        <div id="view-enzymes" class="tab-view-container" style="display: none;"></div>
+
+        <!-- View 4: Features -->
+        <div id="view-features" class="tab-view-container" style="display: none;"></div>
+
+        <!-- View 5: Primers & PCR -->
+        <div id="view-primers" class="tab-view-container" style="display: none;"></div>
+
+        <!-- View 6: Cloning Studio -->
+        <div id="view-cloning" class="tab-view-container" style="display: none;"></div>
+
+        <!-- View 7: Agarose Gel Simulator -->
+        <div id="view-gel" class="tab-view-container" style="display: none;"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Tab Switcher -->
+    <nav class="bottom-tabs-bar">
+      <button class="tab-btn active" data-tab="map">⭕ Map View</button>
+      <button class="tab-btn" data-tab="sequence">🔤 Sequence View</button>
+      <button class="tab-btn" data-tab="enzymes">✂️ Enzymes View</button>
+      <button class="tab-btn" data-tab="features">🏷️ Features View</button>
+      <button class="tab-btn" data-tab="primers">🧪 Primers & PCR</button>
+      <button class="tab-btn" data-tab="cloning">🧬 Molecular Cloning</button>
+      <button class="tab-btn" data-tab="gel">📊 Agarose Gel</button>
+    </nav>
+
+    <!-- Desktop Status Bar -->
+    <footer class="status-bar">
+      <div class="status-left">
+        <span id="status-plasmid-name" class="font-bold">pUC19</span>
+        <span id="status-plasmid-len">2,686 bp</span>
+        <span id="status-topology">Circular</span>
+        <span id="status-cursor">Cursor: 1</span>
+        <span id="status-selection">Selection: None</span>
+      </div>
+      <div class="status-right">
+        <span id="status-gc">GC: 50.7%</span>
+        <span class="status-pill offline-pill" id="status-offline-btn">● Offline Verified</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Hidden Native File Input -->
+  <input type="file" id="native-file-input" style="display: none;" accept=".dna,.gb,.gbk,.fasta,.fa,.txt" />
+
+  <!-- Floating Global Tooltip -->
+  <div id="global-tooltip" class="helix-tooltip"></div>
+
+  <!-- Feature Add / Edit Modal -->
+  <div id="feature-modal" class="modal-backdrop">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="feature-modal-title">Edit Feature</h3>
+        <button class="btn btn-icon close-feature-modal-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="modal-feature-id" />
+        <div class="form-group">
+          <label>Feature Name:</label>
+          <input type="text" id="modal-feature-name" placeholder="e.g. AmpR, ori, GFP..." />
+        </div>
+        <div class="feature-form-grid">
+          <div class="form-group">
+            <label>Type:</label>
+            <select id="modal-feature-type">
+              <option value="CDS">CDS (Coding Sequence)</option>
+              <option value="gene">gene</option>
+              <option value="promoter">promoter</option>
+              <option value="terminator">terminator</option>
+              <option value="rep_origin">rep_origin</option>
+              <option value="primer_bind">primer_bind</option>
+              <option value="misc_feature">misc_feature</option>
+              <option value="polyA_signal">polyA_signal</option>
+              <option value="protein_bind">protein_bind</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Color:</label>
+            <input type="color" id="modal-feature-color" value="#4a90e2" />
+          </div>
+        </div>
+        <div class="feature-form-grid">
+          <div class="form-group">
+            <label>Start Position (bp):</label>
+            <input type="number" id="modal-feature-start" min="1" />
+          </div>
+          <div class="form-group">
+            <label>End Position (bp):</label>
+            <input type="number" id="modal-feature-end" min="1" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Strand / Directionality:</label>
+          <select id="modal-feature-strand">
+            <option value="1">Forward Strand (+1) 5'→3'</option>
+            <option value="-1">Reverse Strand (-1) 3'→5'</option>
+            <option value="0">Non-directional (0)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Notes / Description:</label>
+          <textarea id="modal-feature-notes" rows="2" placeholder="Qualifiers, function, or literature reference..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary close-feature-modal-btn">Cancel</button>
+        <button id="btn-save-feature-modal" class="btn btn-primary">Save Feature</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Epitope Tags & Protease Cleavage Sites Modal -->
+  <div id="tags-modal" class="modal-backdrop">
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-header">
+        <h3>🏷️ Epitope Tags &amp; Protease Cleavage Sites</h3>
+        <button class="btn btn-icon close-tags-modal-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="subtabs-bar">
+          <button class="subtab-btn active" data-tag-tab="epitope">🏷️ Epitope &amp; Affinity Tags (14)</button>
+          <button class="subtab-btn" data-tag-tab="protease">✂️ Protease Sites (6)</button>
+          <button class="subtab-btn" data-tag-tab="scan">🔍 Scan Active Plasmid for Tags</button>
+        </div>
+
+        <div id="tags-tab-content" class="subtab-content" style="max-height: 50vh; overflow-y: auto;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary close-tags-modal-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open Reading Frames (ORFs) Modal -->
+  <div id="orfs-modal" class="modal-backdrop">
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-header">
+        <h3>🧬 Open Reading Frames (ORF) Analyzer</h3>
+        <button class="btn btn-icon close-orfs-modal-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="panel-header-toolbar" style="margin-bottom: 8px;">
+          <div class="form-group" style="flex-direction: row; align-items: center; gap: 8px;">
+            <label>Minimum Length:</label>
+            <select id="orf-min-len-select" class="small-select frame-select">
+              <option value="90">≥ 90 bp (30 aa)</option>
+              <option value="150" selected>≥ 150 bp (50 aa)</option>
+              <option value="300">≥ 300 bp (100 aa)</option>
+              <option value="600">≥ 600 bp (200 aa)</option>
+            </select>
+          </div>
+          <span id="orf-count-summary" class="text-secondary text-sm"></span>
+        </div>
+
+        <div id="orfs-table-container" class="table-container" style="max-height: 50vh; overflow-y: auto;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary close-orfs-modal-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Entry Script (ES Module) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

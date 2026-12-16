@@ -1,0 +1,939 @@
+/**
+ * Helix51 Sequence Editor Stylesheet
+ * High performance dual-strand DNA display, ruler, 6-frame translation, and feature ribbons.
+ */
+
+#view-sequence {
+  flex: 1;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.sequence-view-container {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: scroll !important;
+  overflow-x: auto;
+  padding: 24px 32px 64px 32px;
+  background-color: var(--bg-primary);
+  font-family: var(--font-mono);
+  outline: none;
+  scroll-behavior: smooth;
+  user-select: text;
+}
+
+/* Custom Scrollbar for Smooth Navigation */
+.sequence-view-container::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.sequence-view-container::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+.sequence-view-container::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 5px;
+}
+
+.sequence-view-container::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
+
+.sequence-block {
+  margin-bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: max-content;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Navigation highlight pulse when jumping from Map View to Sequence View */
+.sequence-block.nav-highlight-pulse {
+  animation: navBlockPulse 1.6s ease-out;
+}
+
+@keyframes navBlockPulse {
+  0% {
+    background-color: rgba(56, 189, 248, 0.28);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+    border-radius: var(--radius-sm);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+[data-theme="light"] .sequence-block.nav-highlight-pulse {
+  animation: navBlockPulseLight 1.6s ease-out;
+}
+
+@keyframes navBlockPulseLight {
+  0% {
+    background-color: rgba(14, 99, 156, 0.20);
+    box-shadow: 0 0 18px rgba(14, 99, 156, 0.35);
+    border-radius: var(--radius-sm);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+/* Feature Ribbons */
+.feature-ribbons-container {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 4px;
+  min-height: 18px;
+}
+
+.feature-ribbon {
+  height: 18px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #0b0f17;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: all 0.15s ease;
+}
+
+.feature-ribbon:hover {
+  filter: brightness(1.2);
+  transform: translateY(-1px);
+}
+
+.feature-ribbon.selected {
+  outline: 2px solid #ffffff;
+}
+
+/* Enzymes Cut Markers Track */
+.enzymes-track-container {
+  display: flex;
+  align-items: stretch;
+  margin-bottom: 4px;
+  min-height: 20px;
+  position: relative;
+}
+
+.enzymes-row {
+  display: block;
+  position: relative;
+  flex: 1;
+  height: 100%;
+}
+
+.enzyme-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  border-radius: 3px;
+  padding: 1px 5px;
+  line-height: 14px;
+  white-space: nowrap;
+  position: absolute;
+  transform: translateX(-50%);
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
+  z-index: 2;
+}
+
+.enzyme-badge:hover {
+  color: #ffffff;
+  background: rgba(251, 191, 36, 0.28);
+  border-color: #fbbf24;
+  z-index: 10;
+}
+
+.enzyme-badge.active {
+  color: #ffffff !important;
+  background: #dc2626 !important;
+  border-color: #f87171 !important;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+  z-index: 12;
+}
+
+/* Coordinate Ruler */
+.ruler-line {
+  display: flex;
+  align-items: center;
+  height: 16px;
+  position: relative;
+  margin-bottom: 2px;
+}
+
+.ruler-row {
+  display: flex;
+  position: relative;
+  height: 100%;
+}
+
+.ruler-tick {
+  width: 14px;
+  height: 4px;
+  border-left: 1px solid var(--border-color);
+  align-self: flex-end;
+}
+
+.ruler-tick.tick-major {
+  height: 8px;
+  border-left-color: var(--text-secondary);
+}
+
+.ruler-num {
+  position: absolute;
+  top: 0;
+  font-size: 9px;
+  color: var(--text-muted);
+  transform: translateX(-50%);
+}
+
+/* DNA Strands */
+.strand-line {
+  display: flex;
+  align-items: center;
+  height: 22px;
+}
+
+.strand-label {
+  width: 44px;
+  min-width: 44px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  user-select: none;
+  text-align: right;
+  padding-right: 8px;
+}
+
+.bases-row {
+  display: flex;
+  line-height: 22px;
+}
+
+.base-char {
+  width: 14px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: text;
+  display: inline-block;
+  user-select: none;
+  position: relative;
+  box-sizing: border-box;
+}
+
+/* Base Colors */
+.base-char:is([data-strand="fwd"]) {
+  color: var(--text-primary);
+}
+
+/* Subtle standard base coloring */
+.bases-row .base-char:is(:contains('A'), [data-base="A"]) { color: var(--nt-a); }
+.bases-row .base-char:is(:contains('C'), [data-base="C"]) { color: var(--nt-c); }
+.bases-row .base-char:is(:contains('G'), [data-base="G"]) { color: var(--nt-g); }
+.bases-row .base-char:is(:contains('T'), [data-base="T"]) { color: var(--nt-t); }
+
+.reverse-strand .base-char {
+  opacity: 0.8;
+}
+
+/* Selection and Cursor */
+.selected-base {
+  background-color: rgba(56, 189, 248, 0.35) !important;
+  color: #ffffff !important;
+}
+
+.cursor-base {
+  position: relative;
+}
+
+.cursor-base::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  background-color: var(--accent-primary);
+  animation: blink-caret 1s infinite;
+}
+
+@keyframes blink-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Multi-Frame Translation Tracks */
+.translation-line {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  position: relative;
+  margin-bottom: 2px;
+}
+
+.frame-label {
+  font-size: 10px;
+  font-weight: 700;
+  user-select: none;
+}
+
+/* Distinct Frame Colors */
+.translation-line.frame-1 .frame-label { color: #38bdf8; }
+.translation-line.frame-2 .frame-label { color: #c084fc; }
+.translation-line.frame-3 .frame-label { color: #34d399; }
+.translation-line.frame--1 .frame-label { color: #f472b6; }
+.translation-line.frame--2 .frame-label { color: #fb923c; }
+.translation-line.frame--3 .frame-label { color: #facc15; }
+
+.amino-row {
+  display: flex;
+  position: relative;
+  height: 100%;
+}
+
+.aa-char {
+  position: absolute;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 3px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.1s ease;
+}
+
+.aa-char.three-letter {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.aa-char:hover {
+  filter: brightness(1.25);
+  transform: scale(1.05);
+  z-index: 5;
+}
+
+/* Forward Frames */
+.translation-line.frame-1 .aa-char {
+  color: #38bdf8;
+  background-color: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.translation-line.frame-2 .aa-char {
+  color: #c084fc;
+  background-color: rgba(192, 132, 252, 0.14);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+}
+
+.translation-line.frame-3 .aa-char {
+  color: #34d399;
+  background-color: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+/* Reverse Frames */
+.translation-line.frame--1 .aa-char {
+  color: #f472b6;
+  background-color: rgba(244, 114, 182, 0.14);
+  border: 1px solid rgba(244, 114, 182, 0.35);
+}
+
+.translation-line.frame--2 .aa-char {
+  color: #fb923c;
+  background-color: rgba(251, 146, 60, 0.14);
+  border: 1px solid rgba(251, 146, 60, 0.35);
+}
+
+.translation-line.frame--3 .aa-char {
+  color: #facc15;
+  background-color: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+}
+
+/* Partial bridging codons */
+.aa-char.partial-left {
+  border-left: 2px dashed rgba(255, 255, 255, 0.4);
+}
+
+.aa-char.partial-right {
+  border-right: 2px dashed rgba(255, 255, 255, 0.4);
+}
+
+/* Start Codon M */
+.aa-char.aa-M {
+  color: #ffffff !important;
+  background-color: #10b981 !important;
+  border-color: #059669 !important;
+  font-weight: 700;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
+}
+
+/* Stop Codon * */
+.aa-char.aa-\* {
+  color: #ffffff !important;
+  background-color: #ef4444 !important;
+  border-color: #dc2626 !important;
+  font-weight: 700;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.5);
+}
+
+/* Light Mode Overrides (SnapGene Day Theme) */
+[data-theme="light"] .sequence-view-container {
+  background-color: #ffffff;
+}
+
+[data-theme="light"] .enzyme-badge {
+  color: #b91c1c; /* SnapGene signature cut mark red */
+}
+
+[data-theme="light"] .enzyme-badge:hover {
+  color: #7f1d1d;
+}
+
+[data-theme="light"] .translation-line.frame-1 .frame-label { color: #0284c7; }
+[data-theme="light"] .translation-line.frame-2 .frame-label { color: #7e22ce; }
+[data-theme="light"] .translation-line.frame-3 .frame-label { color: #16a34a; }
+
+[data-theme="light"] .translation-line.frame-1 .aa-char {
+  color: #0369a1;
+  background-color: rgba(2, 132, 199, 0.1);
+  border: 1px solid rgba(2, 132, 199, 0.28);
+}
+
+[data-theme="light"] .translation-line.frame-2 .aa-char {
+  color: #7e22ce;
+  background-color: rgba(126, 34, 206, 0.1);
+  border: 1px solid rgba(126, 34, 206, 0.28);
+}
+
+[data-theme="light"] .translation-line.frame-3 .aa-char {
+  color: #15803d;
+  background-color: rgba(22, 163, 74, 0.1);
+  border: 1px solid rgba(22, 163, 74, 0.28);
+}
+
+[data-theme="light"] .selected-base {
+  background-color: rgba(14, 99, 156, 0.25) !important;
+  color: #0f172a !important;
+}
+
+/* Highlighted Amino Acid when Codon is Selected */
+.aa-char.selected-aa {
+  outline: 2px solid var(--accent-primary) !important;
+  outline-offset: -1px;
+  font-weight: 800 !important;
+  z-index: 5;
+  box-shadow: 0 0 8px rgba(14, 99, 156, 0.45);
+}
+
+[data-theme="dark"] .aa-char.selected-aa {
+  outline: 2px solid #38bdf8 !important;
+  background-color: rgba(56, 189, 248, 0.3) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+}
+
+[data-theme="light"] .aa-char.selected-aa {
+  outline: 2px solid #0e639c !important;
+  background-color: rgba(14, 99, 156, 0.22) !important;
+  color: #0e639c !important;
+  box-shadow: 0 0 8px rgba(14, 99, 156, 0.5);
+}
+
+/* ========================================================================
+   Restriction Enzyme Recognition Site & Sticky/Blunt Cut Visualization
+   ======================================================================== */
+
+/* Highlight DNA bases making up the clicked enzyme's recognition sequence */
+.base-char.enzyme-site-base {
+  background-color: rgba(251, 191, 36, 0.28) !important;
+  color: #fef08a !important;
+  font-weight: 800;
+  opacity: 1 !important;
+  z-index: 3;
+}
+
+.forward-strand .base-char.enzyme-site-base {
+  box-shadow: inset 0 1px 0 0 rgba(251, 191, 36, 0.75);
+}
+
+.reverse-strand .base-char.enzyme-site-base {
+  box-shadow: inset 0 -1px 0 0 rgba(251, 191, 36, 0.75);
+}
+
+.base-char.enzyme-site-start {
+  border-top-left-radius: 3px;
+  border-bottom-left-radius: 3px;
+}
+
+.base-char.enzyme-site-end {
+  border-top-right-radius: 3px;
+  border-bottom-right-radius: 3px;
+}
+
+/* Sticky overhang bases outside recognition site (e.g., Type IIS BsaI/SapI) */
+.base-char.enzyme-overhang-outside {
+  background-color: rgba(56, 189, 248, 0.24) !important;
+  color: #bae6fd !important;
+  font-weight: 700;
+  opacity: 1 !important;
+  z-index: 3;
+}
+
+/* Horizontal stepped red cleavage bridge connecting top & bottom sticky cuts */
+.forward-strand .base-char.enzyme-overhang-fwd {
+  box-shadow: inset 0 -2.5px 0 0 #ef4444;
+}
+
+.forward-strand .base-char.enzyme-site-base.enzyme-overhang-fwd {
+  box-shadow: inset 0 1px 0 0 rgba(251, 191, 36, 0.75), inset 0 -2.5px 0 0 #ef4444;
+}
+
+/* Vertical red cleavage bar + arrowhead on forward (▼) and reverse (▲) strands */
+.base-char.enzyme-cut-after-fwd::after,
+.base-char.enzyme-cut-after-rev::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: 0;
+  bottom: 0;
+  width: 2.5px;
+  background-color: #ef4444;
+  z-index: 9;
+  pointer-events: none;
+}
+
+.base-char.enzyme-cut-before-fwd::after,
+.base-char.enzyme-cut-before-rev::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 2.5px;
+  background-color: #ef4444;
+  z-index: 9;
+  pointer-events: none;
+}
+
+.base-char.enzyme-cut-after-fwd::before {
+  content: '▼';
+  position: absolute;
+  right: -5px;
+  top: -10px;
+  font-size: 9px;
+  line-height: 1;
+  color: #ef4444;
+  z-index: 10;
+  pointer-events: none;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+}
+
+.base-char.enzyme-cut-before-fwd::before {
+  content: '▼';
+  position: absolute;
+  left: -5px;
+  top: -10px;
+  font-size: 9px;
+  line-height: 1;
+  color: #ef4444;
+  z-index: 10;
+  pointer-events: none;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+}
+
+.base-char.enzyme-cut-after-rev::before {
+  content: '▲';
+  position: absolute;
+  right: -5px;
+  bottom: -10px;
+  font-size: 9px;
+  line-height: 1;
+  color: #ef4444;
+  z-index: 10;
+  pointer-events: none;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+}
+
+.base-char.enzyme-cut-before-rev::before {
+  content: '▲';
+  position: absolute;
+  left: -5px;
+  bottom: -10px;
+  font-size: 9px;
+  line-height: 1;
+  color: #ef4444;
+  z-index: 10;
+  pointer-events: none;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+}
+
+/* Light theme overrides for inline enzyme recognition & cleavage markers */
+[data-theme="light"] .enzyme-badge {
+  color: #b91c1c;
+  background: rgba(185, 28, 28, 0.06);
+  border-color: rgba(185, 28, 28, 0.25);
+}
+
+[data-theme="light"] .enzyme-badge:hover {
+  color: #7f1d1d;
+  background: rgba(185, 28, 28, 0.16);
+  border-color: #b91c1c;
+}
+
+[data-theme="light"] .base-char.enzyme-site-base {
+  background-color: rgba(245, 158, 11, 0.28) !important;
+  color: #78350f !important;
+}
+
+[data-theme="light"] .base-char.enzyme-overhang-outside {
+  background-color: rgba(14, 165, 233, 0.22) !important;
+  color: #0c4a6e !important;
+}
+
+[data-theme="light"] .base-char.enzyme-cut-after-fwd::before,
+[data-theme="light"] .base-char.enzyme-cut-before-fwd::before,
+[data-theme="light"] .base-char.enzyme-cut-after-rev::before,
+[data-theme="light"] .base-char.enzyme-cut-before-rev::before {
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.95);
+}
+
+/* Floating Restriction Enzyme Cut Inspector Card */
+.enzyme-cut-card {
+  position: absolute;
+  bottom: 18px;
+  right: 24px;
+  width: 390px;
+  max-width: calc(100% - 36px);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  padding: 14px 16px;
+  z-index: 45;
+  color: var(--text-primary);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  animation: enzymeCardSlideIn 0.16s ease-out;
+}
+
+@keyframes enzymeCardSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.enzyme-cut-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.enzyme-cut-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.enzyme-cut-name {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: var(--text-primary);
+}
+
+.enzyme-end-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.2px;
+}
+
+.end-badge-5prime {
+  background: rgba(14, 165, 233, 0.18);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.end-badge-3prime {
+  background: rgba(168, 85, 247, 0.18);
+  color: #c084fc;
+  border: 1px solid rgba(192, 132, 252, 0.45);
+}
+
+.end-badge-blunt {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+[data-theme="light"] .end-badge-5prime {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #7dd3fc;
+}
+
+[data-theme="light"] .end-badge-3prime {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border-color: #d8b4fe;
+}
+
+[data-theme="light"] .end-badge-blunt {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fcd34d;
+}
+
+.enzyme-cut-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.enzyme-cut-close:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.enzyme-cut-section {
+  margin-bottom: 10px;
+}
+
+.enzyme-cut-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.enzyme-cut-diagram {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.diag-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.diag-end {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+  min-width: 18px;
+}
+
+.diag-base {
+  display: inline-block;
+  width: 15px;
+  text-align: center;
+  border-radius: 2px;
+}
+
+.diag-base.diag-site {
+  background: rgba(251, 191, 36, 0.25);
+  color: #fde047;
+}
+
+.diag-base.diag-flank {
+  color: var(--text-secondary);
+}
+
+.diag-base.diag-overhang {
+  border-bottom: 2px solid #38bdf8;
+}
+
+[data-theme="light"] .diag-base.diag-site {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.cut-arrow-inline {
+  color: #ef4444;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 0 1px;
+}
+
+.enzyme-cut-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.swatch-site { background: rgba(251, 191, 36, 0.85); }
+.swatch-oh { background: #38bdf8; }
+.swatch-cut { background: #ef4444; }
+
+.enzyme-cleaved-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-x: auto;
+}
+
+.cleaved-frag {
+  flex: 1;
+  min-width: 0;
+}
+
+.cleaved-frag-label {
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.cleaved-strand {
+  white-space: nowrap;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.cleaved-duplex {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.cleaved-overhang-5 {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+  border-radius: 2px;
+  padding: 0 1px;
+  font-weight: 800;
+}
+
+.cleaved-overhang-3 {
+  color: #c084fc;
+  background: rgba(192, 132, 252, 0.16);
+  border-radius: 2px;
+  padding: 0 1px;
+  font-weight: 800;
+}
+
+[data-theme="light"] .cleaved-overhang-5 {
+  color: #0369a1;
+  background: #e0f2fe;
+}
+
+[data-theme="light"] .cleaved-overhang-3 {
+  color: #7e22ce;
+  background: #f3e8ff;
+}
+
+.cleaved-divider {
+  font-size: 16px;
+  color: #ef4444;
+  font-weight: 700;
+  padding: 0 4px;
+  user-select: none;
+}
+
+.enzyme-cut-meta {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.enzyme-cut-meta code {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.enzyme-cut-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-enzyme-select-site {
+  background: var(--accent-primary);
+  color: #ffffff;
+  border: none;
+  border-radius: 5px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.12s ease;
+}
+
+.btn-enzyme-select-site:hover {
+  filter: brightness(1.12);
+}
