@@ -23,6 +23,17 @@
     "fasta",
     "offline"
   ],
-  "author": "Helix51 Open Molecular Biology",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kartech-me/Helix51.git"
+  },
+  "homepage": "https://github.com/kartech-me/Helix51#readme",
+  "bugs": {
+    "url": "https://github.com/kartech-me/Helix51/issues"
+  },
+  "author": "Karthik (kartech-me)",
   "license": "MIT"
 }

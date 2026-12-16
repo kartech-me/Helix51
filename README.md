@@ -128,7 +128,7 @@ Helix51 was built under strict privacy and network isolation requirements:
 
 ### 6. Epitope Tags, Cleavage Sites & Open Reading Frames (ORFs)
 - **Epitope & Affinity Tags Library**:
-  - Direct parity with SnapGene's shipped `epitopeAndAffinityTags.xml` and `proteaseCleavageSites.xml` libraries.
+  - Built-in library of standard molecular biology epitope tags and protease cleavage sites.
   - 14 commercial epitope tags: **6xHis, 8xHis, 10xHis, FLAG, HA, c-Myc, V5, Strep-Tag II, T7, VSV-G, S-Tag, AviTag, Glu-Glu, HSV**.
   - 6 commercial protease cleavage sites: **TEV, Thrombin, Enterokinase, Factor Xa, PreScission (HRV 3C), Genenase I**.
   - **One-Click Sequence Insertion**: Inserts optimized codon sequences at cursor.
@@ -170,51 +170,89 @@ Helix51 was built under strict privacy and network isolation requirements:
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Installation & Getting Started
 
-### Prerequisites
-- **Node.js** (v18 or higher recommended; verified on Node.js v20/v22/v24).
-  - **macOS / MacBook**: Install via Homebrew (`brew install node`) or download installer from [nodejs.org](https://nodejs.org).
-  - **Windows**: Install via `winget install OpenJS.NodeJS` or download installer from [nodejs.org](https://nodejs.org).
-  - **Linux**: Install via your distribution's package manager (`sudo apt install nodejs npm`).
+**Helix51 has zero external dependencies — no `npm install` is required!** You only need **Node.js v18 or higher** and any modern web browser (Chrome, Edge, Safari, or Firefox).
+
+### Step 1: Install Node.js (if not already installed)
+Check whether Node.js is installed by opening a terminal/command prompt and running:
+```bash
+node -v
+```
+If you see `v18.x.x` or higher, you're ready! Otherwise install Node.js:
+- **Windows**: `winget install OpenJS.NodeJS.LTS` or download the LTS installer from [nodejs.org](https://nodejs.org)
+- **macOS (MacBook)**: `brew install node` or download the `.pkg` installer from [nodejs.org](https://nodejs.org)
+- **Linux (Ubuntu/Debian)**: `sudo apt update && sudo apt install -y nodejs` (or via [nvm](https://github.com/nvm-sh/nvm))
 
 ---
 
-### Running on a MacBook / macOS 🍏
+### Step 2: Download Helix51
 
-Helix51 is 100% cross-platform with zero native dependencies. On macOS, you have multiple convenient ways to launch:
+#### Option A — Clone with Git (Recommended)
+```bash
+git clone https://github.com/kartech-me/Helix51.git
+cd Helix51
+```
 
-#### Option 1: Double-Click Finder Launcher (Fastest)
-1. Double-click **`run-helix51.command`** in Finder.
-2. Helix51 will automatically open your default browser (Safari, Chrome, or Firefox) to `http://127.0.0.1:8080` and start the offline server in Terminal.
-3. *Note*: If macOS shows a permissions prompt on first run, open Terminal once and run `chmod +x run-helix51.command run-helix51.sh`.
+#### Option B — Download ZIP (No Git Required)
+1. Click the green **`<> Code`** button at the top of this GitHub page and choose **Download ZIP**.
+2. Extract the ZIP archive anywhere on your computer (e.g., `Documents/Helix51`).
 
-#### Option 2: Terminal Launcher
-Open Terminal in the Helix51 directory and run:
+---
+
+### Step 3: Launch Helix51
+
+#### 🪟 On Windows
+- **Fastest (Double-Click):** Double-click **`run-helix51.bat`** inside the `Helix51` folder.
+- **PowerShell:**
+  ```powershell
+  .\run-helix51.ps1
+  ```
+- **Manual Command:**
+  ```powershell
+  npm start
+  ```
+  Then open **http://127.0.0.1:8080** in your browser.
+
+#### 🍏 On macOS / MacBook
+- **Fastest (Finder Double-Click):** Double-click **`run-helix51.command`** in Finder.
+  - *First-time macOS Gatekeeper / permission note:* If macOS blocks the script on first run, open Terminal in the `Helix51` folder once and run:
+    ```bash
+    chmod +x run-helix51.command run-helix51.sh
+    ```
+    (Or right-click `run-helix51.command` → **Open**.)
+- **Terminal Launcher:**
+  ```bash
+  ./run-helix51.sh
+  ```
+- **Direct Node.js Command:**
+  ```bash
+  npm start
+  ```
+  Then open **http://127.0.0.1:8080** in Safari, Chrome, or Firefox.
+
+#### 🐧 On Linux
 ```bash
 ./run-helix51.sh
+# or directly:
+npm start
 ```
-
-#### Option 3: Direct Node.js Command
-```bash
-node server.js
-```
-Then navigate to `http://127.0.0.1:8080` in Safari or Chrome.
+Then open **http://127.0.0.1:8080** in your browser.
 
 ---
 
-### Running on Windows 🪟
-1. Double-click **`run-helix51.bat`** or run in PowerShell:
-   ```powershell
-   .\run-helix51.ps1
-   ```
-2. Your browser will immediately open to:
-   ```
-   http://127.0.0.1:8080
-   ```
+### Changing the Port / Troubleshooting
+- **Port 8080 already in use?** Start Helix51 on any other port using the `PORT` environment variable:
+  - **macOS / Linux:** `PORT=3000 node server.js`
+  - **Windows PowerShell:** `$env:PORT=3000; node server.js`
+  - **Windows Command Prompt:** `set PORT=3000 && node server.js`
+  Then open `http://127.0.0.1:3000`.
+- **Stopping the server:** Press `Ctrl + C` in the terminal window.
+
+---
 
 ### Running Automated Tests
-Helix51 includes 31 automated unit tests for all biophysical engines, parsers, cloning algorithms, and map layout algorithms:
+Helix51 includes **32 automated unit tests** covering biophysical calculations, restriction cut geometry, file format parsers, primer design, cloning simulations, and circular map layout:
 ```bash
 npm test
 ```
@@ -243,5 +281,13 @@ npm test
 
 ---
 
+## 🤝 Contributing & Security
+- Interested in contributing? Read [CONTRIBUTING.md](./CONTRIBUTING.md).
+- For offline privacy architecture and security reporting, see [SECURITY.md](./SECURITY.md).
+
+---
+
 ## 📜 License
-Helix51 is released as open source under the MIT License.
+**Helix51** is open-source software licensed under the **[MIT License](./LICENSE)**.
+
+Copyright © 2026 Karthik (`@kartech-me`). You are free to use, modify, and distribute this software under the terms of the MIT License.
