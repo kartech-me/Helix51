@@ -290,4 +290,4 @@ npm test
 ## 📜 License
 **Helix51** is open-source software licensed under the **[MIT License](./LICENSE)**.
 
-Copyright © 2026 Karthik (`@kartech-me`). You are free to use, modify, and distribute this software under the terms of the MIT License.
+Copyright © 2026 Karthik Subramaniam Kalyankumar (`@kartech-me`). You are free to use, modify, and distribute this software under the terms of the MIT License.
