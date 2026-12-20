@@ -121,6 +121,10 @@ export class PlasmidMap {
           <button class="map-ctrl-btn btn-tool-select ${this.activeTool === 'select' ? 'active' : ''}" title="Select Tool (Drag on plasmid to select sequence)">↖ Select</button>
           <button class="map-ctrl-btn btn-tool-pan ${this.activeTool === 'pan' ? 'active' : ''}" title="Pan Tool (Drag anywhere to move map)">✋ Pan</button>
         </div>
+        <div class="map-control-group export-group">
+          <button class="map-ctrl-btn btn-export-svg" title="Export Publication-Ready Vector SVG">📷 SVG</button>
+          <button class="map-ctrl-btn btn-export-png" title="Export High-Resolution 2× Retina PNG">🖼️ PNG</button>
+        </div>
       </div>
       <div class="map-hint-pill">
         <span>💡 Wheel to Zoom • Space+Drag or Right-Click to Pan</span>
@@ -244,6 +248,101 @@ export class PlasmidMap {
 
     if (btnSelect) btnSelect.addEventListener('click', () => this.setTool('select'));
     if (btnPan) btnPan.addEventListener('click', () => this.setTool('pan'));
+
+    const btnExportSvg = this.container.querySelector('.btn-export-svg');
+    const btnExportPng = this.container.querySelector('.btn-export-png');
+    if (btnExportSvg) btnExportSvg.addEventListener('click', () => this.exportMapSvg());
+    if (btnExportPng) btnExportPng.addEventListener('click', () => this.exportMapPng());
+  }
+
+  /**
+   * Build a standalone, print-ready SVG string with embedded typography and theme styles
+   */
+  buildStandaloneSvgString() {
+    const svg = this.container.querySelector('#plasmid-svg');
+    if (!svg) return null;
+
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(this.baseWidth));
+    clone.setAttribute('height', String(this.baseHeight));
+    clone.setAttribute('viewBox', `0 0 ${this.baseWidth} ${this.baseHeight}`);
+
+    // Insert clean opaque canvas background rectangle as first child
+    const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bgRect.setAttribute('x', '0');
+    bgRect.setAttribute('y', '0');
+    bgRect.setAttribute('width', String(this.baseWidth));
+    bgRect.setAttribute('height', String(this.baseHeight));
+    bgRect.setAttribute('fill', isLight ? '#ffffff' : '#0b0f17');
+    clone.insertBefore(bgRect, clone.firstChild);
+
+    // Embed self-contained styles so SVG renders identically in Illustrator, Inkscape, PowerPoint
+    const styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+    styleEl.textContent = `
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .center-title { font-size: 20px; font-weight: 800; fill: ${isLight ? '#0f172a' : '#f8fafc'}; }
+      .center-subtitle { font-size: 13px; font-weight: 600; fill: ${isLight ? '#475569' : '#94a3b8'}; }
+      .center-meta { font-size: 11px; fill: ${isLight ? '#64748b' : '#64748b'}; }
+      .tick-label { font-size: 10px; font-family: monospace; fill: ${isLight ? '#475569' : '#94a3b8'}; }
+      .feature-label { font-size: 11px; font-weight: 700; fill: ${isLight ? '#0f172a' : '#f1f5f9'}; }
+      .enzyme-label { font-size: 10px; font-weight: 600; font-family: monospace; fill: ${isLight ? '#b91c1c' : '#fbbf24'}; }
+      .enzyme-label.enzyme-unique { font-weight: 700; }
+      .enzyme-line { fill: none; stroke: ${isLight ? '#b91c1c' : '#f59e0b'}; stroke-width: 1.1; opacity: 0.85; }
+    `;
+    clone.insertBefore(styleEl, bgRect.nextSibling);
+
+    const serializer = new XMLSerializer();
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + serializer.serializeToString(clone);
+  }
+
+  exportMapSvg() {
+    const svgStr = this.buildStandaloneSvgString();
+    if (!svgStr) return;
+    const name = (state.plasmid.name || 'plasmid').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${name}_map.svg`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  exportMapPng() {
+    const svgStr = this.buildStandaloneSvgString();
+    if (!svgStr) return;
+    const name = (state.plasmid.name || 'plasmid').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const scale = 2; // 2x Retina resolution
+    const img = new Image();
+    const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = this.baseWidth * scale;
+      canvas.height = this.baseHeight * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0, this.baseWidth, this.baseHeight);
+      URL.revokeObjectURL(url);
+
+      canvas.toBlob((pngBlob) => {
+        if (!pngBlob) return;
+        const pngUrl = URL.createObjectURL(pngBlob);
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = `${name}_map_2x.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(pngUrl);
+      }, 'image/png');
+    };
+    img.src = url;
   }
 
   renderSelectionOnly() {

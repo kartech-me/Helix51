@@ -4,7 +4,10 @@
 >
 > *Named in honor of **Photo 51** — the landmark X-ray diffraction photograph captured by Rosalind Franklin and Raymond Gosling at King's College London in May 1952 that revealed the helical structure of DNA.*
 
-**Helix51** is an independent, professional, fully offline molecular biology application engineered for DNA sequence editing, circular plasmid mapping, restriction enzyme analysis & cut visualization, thermodynamic primer design, PCR simulation, molecular cloning, and virtual agarose gel electrophoresis.
+**Helix51** is an independent, professional, fully offline molecular biology application engineered for DNA sequence editing, circular plasmid mapping, restriction enzyme analysis & cut visualization, CRISPR gRNA design, Sanger `.ab1` chromatogram verification, thermodynamic primer design, PCR simulation, molecular cloning (Gibson, Golden Gate + 1-click domestication, SDM, Restriction-Ligation, Anneal Oligos, TA/TOPO), and virtual agarose gel electrophoresis.
+
+### 🌐 Try Helix51 Live (Zero Install)
+👉 **[Open Helix51 Live Web Workbench](https://kartech-me.github.io/Helix51/)** *(runs 100% client-side inside your browser — no account, no server uploads, and your DNA sequences never leave your machine!)*
 
 ---
 
@@ -125,6 +128,10 @@ Helix51 was built under strict privacy and network isolation requirements:
   - Retains and shifts existing feature annotations onto the recombinant plasmid.
 - **Golden Gate Assembly (Type IIS)**:
   - Supports BsaI, SapI, and BsmBI scarless cohesive-end modular assembly.
+- **1-Click Golden Gate Domestication**:
+  - Automatically detects internal Type IIS sites (`BsaI`, `BsmBI`, `SapI`, `BbsI`) and introduces **silent (synonymous) codon mutations** inside coding sequences so 100% of the translated amino acid sequence is preserved.
+- **Site-Directed Mutagenesis (SDM) Primer Designer**:
+  - Designs both **Q5 back-to-back (non-overlapping)** and **QuikChange overlapping** mutagenic primer pairs for point substitutions, insertions, and deletions with thermodynamic $T_m$ optimization and 1-click mutant plasmid generation.
 
 ### 6. Epitope Tags, Cleavage Sites & Open Reading Frames (ORFs)
 - **Epitope & Affinity Tags Library**:
@@ -162,10 +169,27 @@ Helix51 was built under strict privacy and network isolation requirements:
 - Agarose concentration selector ($0.8\%$, $1.0\%$, $1.5\%$, $2.0\%$).
 - Transilluminator visual filters: UV (EtBr/GelRed orange glow), Blue Light (cyan), and Grayscale.
 
-### 9. File Format Interoperability
+### 9. CRISPR gRNA Designer & Off-Target Screener
+- Multi-nuclease PAM scanning across **SpCas9 (`NGG`)**, **SpCas9-NG (`NG`)**, **SaCas9 (`NNGRRT`)**, and **Cas12a / LbCpf1 (`TTTV`)** on both strands.
+- Biophysical **On-Target Activity Scoring (0–100)** evaluating GC% balance, Pol III U6 terminator avoidance (`TTTT`), homopolymers, seed-region balance, and internal hairpin detection.
+- **Intra-Plasmid Off-Target Screening**: Flags exact and 1–3 mismatch off-target hits elsewhere on the construct with specificity scoring.
+- **1-Click Cloning Oligos & Annotation**: Generates ready-to-order top/bottom oligos (`CACC`/`AAAC` with automatic 5' U6 `G` rule, or Cas12a overhangs) and annotates guides directly onto the plasmid map.
+
+### 10. Sanger Sequencing Verification & `.ab1` Chromatogram Viewer
+- **Native Binary ABIF (`.ab1`) Parser**: Pure-JavaScript binary parser extracting 4-channel fluorescence traces, base calls (`PBAS`), Phred quality scores (`PCON`), and peak locations (`PLOC`), plus `.fastq` and plain sequence support.
+- **High-DPI Canvas Chromatogram Viewer**: Interactive zoomable 4-channel trace plot (`A`, `C`, `G`, `T`) with Phred quality bars and Q20 threshold line.
+- **Auto-Orienting Reference Alignment & Variant Calling**: Smith-Waterman local alignment automatically detects forward vs. reverse-complement orientation, reports `% Identity`, and pinpoints every **SNP**, **Insertion**, and **Deletion** with 1-click jump to the exact plasmid coordinate.
+- Includes a **Load Demo `.ab1` Trace** generator to explore chromatogram verification immediately without needing external trace files.
+
+### 11. Publication-Ready Map Export & In-App Scientific Self-Test
+- **Vector SVG & 2× Retina PNG Map Export**: Export standalone print-ready circular plasmid maps directly from the map canvas controls (`📷 SVG` / `🖼️ PNG`) in either Day/Print or Night theme.
+- **In-App Scientific Validation Self-Test**: Click **🛡️ Offline (Verified) → 🧪 Run Self-Test Now** to execute 10 deterministic bioinformatics invariants live in your browser with zero network I/O.
+
+### 12. File Format Interoperability
 - **GenBank (.gb, .gbk)**: Full import and export of LOCUS, FEATURES table, qualifiers, and ORIGIN sequence.
-- **FASTA (.fasta, .fa)**: Multi-record import and 60-character wrapped export.
+- **FASTA (.fasta, .fa)** & **FASTQ (.fastq, .fq)**: Multi-record import and 60-character wrapped export.
 - **SnapGene (.dna)**: Direct binary parser for native SnapGene plasmid files.
+- **ABIF Sanger Chromatograms (.ab1)**: Native binary trace and base-call parser.
 - **Preloaded Library**: Includes pUC19, GFP, pCas9, and BlueScribe.
 
 ---
@@ -252,7 +276,7 @@ Then open **http://127.0.0.1:8080** in your browser.
 ---
 
 ### Running Automated Tests
-Helix51 includes **32 automated unit tests** covering biophysical calculations, restriction cut geometry, file format parsers, primer design, cloning simulations, and circular map layout:
+Helix51 includes **37 automated unit tests** covering biophysical calculations, restriction cut geometry, CRISPR gRNA scoring, binary `.ab1` chromatogram parsing & alignment, SDM & Golden Gate domestication, file format parsers, primer design, cloning simulations, circular map layout, and the in-app scientific self-test suite:
 ```bash
 npm test
 ```
@@ -276,8 +300,8 @@ npm test
 
 1. **Complex Splicing in GenBank**: Nested `join(complement(1..10), 20..30)` compound features are flattened to their primary bounding span.
 2. **Epigenetic Methylation Sensitivity**: dam/dcm methylation status is displayed for enzymes, but cleavage blocking is advisory and does not automatically mask genomic cut sites unless explicitly flagged.
-3. **Chromatogram / Sanger Trace Files (.ab1 / .scf)**: Helix51 focuses on plasmids, sequences, features, enzymes, primers, cloning, and gels; binary electropherogram Sanger trace viewing is not yet implemented.
-4. **Offline Limitation**: Because Helix51 is completely offline and contacts no remote services, automatic NCBI BLAST search against the remote GenBank nucleotide database is not available; local motif search is used instead.
+3. **Whole-Genome CRISPR Off-Target Screening**: CRISPR off-target screening checks intra-plasmid off-targets locally (0–3 mismatches); whole-genome reference indexing (e.g., human GRCh38) is not bundled to keep Helix51 lightweight and zero-dependency.
+4. **Offline Limitation**: Because Helix51 is completely offline and contacts no remote services, automatic NCBI BLAST search against the remote GenBank nucleotide database is not available; local motif search and Smith-Waterman alignment are used instead.
 
 ---
 

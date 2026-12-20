@@ -4,7 +4,7 @@
  * Gibson homology-based assembly, and recombinant feature map updating.
  */
 
-import { cleanDnaSequence, reverseComplement } from './dna-utils.js';
+import { cleanDnaSequence, reverseComplement, calculateGcContent, calculateTm, GENETIC_CODE, translateCodon } from './dna-utils.js';
 import { RESTRICTION_ENZYMES, findRestrictionSites, simulateDigest } from './restriction-enzymes.js';
 
 /**
@@ -539,5 +539,367 @@ export function simulateTACloning(vector, insertSeq, options = {}) {
     orientation,
     features: recombinantFeatures,
     isCircular: true
+  };
+}
+
+/**
+ * Site-Directed Mutagenesis (SDM) Primer Designer & Mutant Plasmid Simulator
+ * Supports substitution (point or multi-base), insertion, and deletion edits.
+ * Designs both Q5-style Back-to-Back (non-overlapping) and QuikChange-style (overlapping)
+ * mutagenic primer pairs with thermodynamic Tm optimization.
+ */
+export function designSiteDirectedMutagenesis(plasmid, options = {}) {
+  const seq = cleanDnaSequence(plasmid.sequence || '');
+  const len = seq.length;
+  if (len < 60) {
+    return { success: false, error: 'Plasmid sequence must be at least 60 bp for SDM primer design.' };
+  }
+
+  const mode = options.mode || 'substitution'; // 'substitution' | 'insertion' | 'deletion'
+  const method = options.method || 'q5';       // 'q5' (back-to-back) | 'quikchange' (overlapping)
+  const position = Math.max(1, Math.min(len, parseInt(options.position, 10) || 1));
+  const targetTm = options.targetTm || 62;
+
+  let replaceLen = 0;
+  let newBases = '';
+  let originalBases = '';
+
+  if (mode === 'substitution') {
+    newBases = cleanDnaSequence(options.newBases || '');
+    if (!newBases || /[^ACGT]/.test(newBases)) {
+      return { success: false, error: 'Provide valid A/C/G/T replacement bases for substitution.' };
+    }
+    replaceLen = Math.min(options.replaceLen || newBases.length, len - position + 1);
+    originalBases = seq.slice(position - 1, position - 1 + replaceLen);
+    if (originalBases === newBases) {
+      return { success: false, error: 'Replacement sequence is identical to the original DNA at that position.' };
+    }
+  } else if (mode === 'insertion') {
+    newBases = cleanDnaSequence(options.newBases || '');
+    if (!newBases || /[^ACGT]/.test(newBases)) {
+      return { success: false, error: 'Provide valid A/C/G/T bases to insert.' };
+    }
+    replaceLen = 0;
+    originalBases = '';
+  } else if (mode === 'deletion') {
+    replaceLen = Math.max(1, Math.min(len - position + 1, parseInt(options.deleteLength, 10) || 3));
+    originalBases = seq.slice(position - 1, position - 1 + replaceLen);
+    newBases = '';
+  } else {
+    return { success: false, error: `Unsupported SDM mode: ${mode}` };
+  }
+
+  // Build mutated sequence
+  const leftFlank = seq.slice(0, position - 1);
+  const rightFlank = seq.slice(position - 1 + replaceLen);
+  const mutatedSeq = leftFlank + newBases + rightFlank;
+  const deltaLen = newBases.length - replaceLen;
+
+  // Helper to wrap circular coordinates when grabbing flanking arms
+  const isCircular = plasmid.isCircular !== false;
+  const getUpstream = (count) => {
+    if (position - 1 >= count) return seq.slice(position - 1 - count, position - 1);
+    if (!isCircular) return seq.slice(0, position - 1);
+    const need = count - (position - 1);
+    return seq.slice(len - need) + seq.slice(0, position - 1);
+  };
+  const getDownstream = (startIdx0, count) => {
+    if (startIdx0 + count <= len) return seq.slice(startIdx0, startIdx0 + count);
+    if (!isCircular) return seq.slice(startIdx0);
+    const tail = seq.slice(startIdx0);
+    return tail + seq.slice(0, count - tail.length);
+  };
+
+  // Extend annealing arm until Tm >= targetTm (16..28 nt)
+  const extendArm = (getSeqFn) => {
+    let best = getSeqFn(18);
+    for (let armLen = 16; armLen <= 28; armLen++) {
+      const candidate = getSeqFn(armLen);
+      best = candidate;
+      if (calculateTm(candidate) >= targetTm) break;
+    }
+    return best;
+  };
+
+  const rightStart0 = position - 1 + replaceLen;
+  let forwardPrimer, reversePrimer, fwdAnneal, revAnneal;
+
+  if (method === 'q5') {
+    // Q5-style Back-to-Back (non-overlapping):
+    // Forward primer: [newBases (5' overhang)] + [3' downstream annealing arm]
+    // Reverse primer: reverseComplement([upstream annealing arm immediately 5' of edit])
+    fwdAnneal = extendArm(l => getDownstream(rightStart0, l));
+    revAnneal = extendArm(l => getUpstream(l));
+    forwardPrimer = newBases + fwdAnneal;
+    reversePrimer = reverseComplement(revAnneal);
+  } else {
+    // QuikChange-style Overlapping:
+    // Forward primer: [15 nt upstream] + [newBases] + [15 nt downstream]
+    // Reverse primer: exact reverse complement of Forward primer
+    const leftArm = getUpstream(15);
+    const rightArm = getDownstream(rightStart0, 15);
+    forwardPrimer = leftArm + newBases + rightArm;
+    reversePrimer = reverseComplement(forwardPrimer);
+    fwdAnneal = forwardPrimer;
+    revAnneal = reversePrimer;
+  }
+
+  // Update feature coordinates
+  const updatedFeatures = (plasmid.features || []).map(f => {
+    const copy = { ...f };
+    if (copy.start > position - 1 + replaceLen) {
+      copy.start = Math.max(1, copy.start + deltaLen);
+    }
+    if (copy.end >= position) {
+      copy.end = Math.max(copy.start, copy.end + deltaLen);
+    }
+    return copy;
+  });
+
+  const label = mode === 'substitution'
+    ? `SDM_${position}_${originalBases}to${newBases}`
+    : (mode === 'insertion' ? `SDM_ins${newBases.length}_at_${position}` : `SDM_del${replaceLen}_at_${position}`);
+
+  updatedFeatures.push({
+    id: 'feat_sdm_' + Date.now(),
+    name: label,
+    type: 'misc_feature',
+    start: position,
+    end: Math.max(position, position + newBases.length - 1),
+    strand: 1,
+    color: '#f43f5e',
+    notes: `Site-Directed Mutagenesis (${mode}): ${originalBases || '∅'} → ${newBases || '∅'} at bp ${position}`
+  });
+
+  const fwdTm = Math.round(calculateTm(fwdAnneal) * 10) / 10;
+  const revTm = Math.round(calculateTm(revAnneal) * 10) / 10;
+
+  return {
+    success: true,
+    recombinantName: `${plasmid.name || 'Plasmid'}_${label}`,
+    mode,
+    method,
+    position,
+    originalBases,
+    newBases,
+    deltaLength: deltaLen,
+    sequence: mutatedSeq,
+    length: mutatedSeq.length,
+    features: updatedFeatures,
+    isCircular,
+    primers: {
+      forward: {
+        sequence: forwardPrimer,
+        length: forwardPrimer.length,
+        annealTm: fwdTm,
+        gc: Math.round(calculateGcContent(forwardPrimer) * 10) / 10
+      },
+      reverse: {
+        sequence: reversePrimer,
+        length: reversePrimer.length,
+        annealTm: revTm,
+        gc: Math.round(calculateGcContent(reversePrimer) * 10) / 10
+      },
+      recommendedTa: Math.round((Math.min(fwdTm, revTm) + (method === 'q5' ? 1 : -5)) * 10) / 10
+    }
+  };
+}
+
+/**
+ * 1-Click Golden Gate Domestication Engine
+ * Detects internal Type IIS restriction sites (BsaI, BsmBI, SapI, BbsI) and designs
+ * silent (synonymous) point mutations inside coding frames — preserving 100% of the
+ * translated amino acid sequence — or minimal 1-bp disruptions in non-coding regions.
+ */
+export function domesticateSequenceForGoldenGate(sequence, enzymeName = 'BsaI', options = {}) {
+  const clean = cleanDnaSequence(sequence);
+  const len = clean.length;
+  if (len < 10) {
+    return { success: false, error: 'Sequence is too short for domestication.' };
+  }
+
+  const enzymeDef = RESTRICTION_ENZYMES.find(e => e.name === enzymeName);
+  if (!enzymeDef) {
+    return { success: false, error: `Unknown restriction enzyme: ${enzymeName}` };
+  }
+
+  const isCircular = options.isCircular !== false;
+  const cdsStart = options.cdsStart || null; // optional 1-based CDS start for synonymous preservation
+  const cdsEnd = options.cdsEnd || null;
+  const cdsStrand = options.cdsStrand === -1 ? -1 : 1;
+
+  // Build reverse lookup: amino acid -> synonymous codons
+  const aaToCodons = {};
+  for (const [codon, aa] of Object.entries(GENETIC_CODE)) {
+    if (!aaToCodons[aa]) aaToCodons[aa] = [];
+    aaToCodons[aa].push(codon);
+  }
+
+  const targetList = [enzymeDef];
+  let workingSeq = clean;
+  const initialSites = findRestrictionSites(workingSeq, isCircular, targetList);
+
+  if (initialSites.length === 0) {
+    return {
+      success: true,
+      enzyme: enzymeName,
+      recognitionSite: enzymeDef.site,
+      alreadyDomesticated: true,
+      sitesRemoved: 0,
+      remainingSites: 0,
+      edits: [],
+      originalSequence: clean,
+      sequence: clean,
+      length: clean.length
+    };
+  }
+
+  const edits = [];
+  const bases = ['A', 'C', 'G', 'T'];
+  const maxPasses = initialSites.length + 5;
+
+  for (let pass = 0; pass < maxPasses; pass++) {
+    const sites = findRestrictionSites(workingSeq, isCircular, targetList);
+    if (sites.length === 0) break;
+
+    const site = sites[0];
+    const siteLen = enzymeDef.site.length;
+    const sitePositions0 = [];
+    for (let k = 0; k < siteLen; k++) {
+      const idx = isCircular ? ((site.start - 1 + k) % len) : (site.start - 1 + k);
+      if (idx >= 0 && idx < len) sitePositions0.push(idx);
+    }
+
+    let chosenEdit = null;
+    const countSites = (candidateSeq) => findRestrictionSites(candidateSeq, isCircular, targetList).length;
+    const curCount = sites.length;
+
+    // 1. If site overlaps a specified CDS, search for a 100% synonymous (silent) single-base edit first
+    if (cdsStart && cdsEnd && cdsStart < cdsEnd) {
+      const inCds = sitePositions0.some(idx0 => (idx0 + 1) >= cdsStart && (idx0 + 1) <= cdsEnd);
+      if (inCds) {
+        for (const idx0 of sitePositions0) {
+          const pos1 = idx0 + 1;
+          if (pos1 < cdsStart || pos1 > cdsEnd) continue;
+
+          if (cdsStrand === 1) {
+            const codonIdx = Math.floor((pos1 - cdsStart) / 3);
+            const cStart0 = (cdsStart - 1) + codonIdx * 3;
+            if (cStart0 + 3 > cdsEnd) continue;
+            const origCodon = workingSeq.slice(cStart0, cStart0 + 3);
+            const origAa = translateCodon(origCodon);
+            const relPos = idx0 - cStart0;
+
+            for (const synCodon of (aaToCodons[origAa] || [])) {
+              if (synCodon === origCodon) continue;
+              // Prefer single-nucleotide synonymous change at idx0
+              let diffCount = 0;
+              for (let b = 0; b < 3; b++) if (synCodon[b] !== origCodon[b]) diffCount++;
+              if (diffCount !== 1 || synCodon[relPos] === origCodon[relPos]) continue;
+
+              const candSeq = workingSeq.slice(0, cStart0) + synCodon + workingSeq.slice(cStart0 + 3);
+              if (countSites(candSeq) < curCount) {
+                chosenEdit = {
+                  position: pos1,
+                  oldBase: origCodon[relPos],
+                  newBase: synCodon[relPos],
+                  oldCodon: origCodon,
+                  newCodon: synCodon,
+                  aminoAcid: origAa,
+                  isSilent: true,
+                  strand: site.strand,
+                  originalMotif: site.matchedSeq
+                };
+                workingSeq = candSeq;
+                break;
+              }
+            }
+          } else {
+            // Reverse-strand CDS: codons run 5'->3' backwards from cdsEnd down to cdsStart
+            const distFromEnd = cdsEnd - pos1;
+            const codonIdx = Math.floor(distFromEnd / 3);
+            const cEnd1 = cdsEnd - codonIdx * 3;
+            const cStart0 = cEnd1 - 3;
+            if (cStart0 < cdsStart - 1) continue;
+            const fwdTriplet = workingSeq.slice(cStart0, cStart0 + 3);
+            const origCodon = reverseComplement(fwdTriplet);
+            const origAa = translateCodon(origCodon);
+
+            for (const synCodon of (aaToCodons[origAa] || [])) {
+              if (synCodon === origCodon) continue;
+              const newFwdTriplet = reverseComplement(synCodon);
+              let diffIdx = -1, diffCount = 0;
+              for (let b = 0; b < 3; b++) {
+                if (newFwdTriplet[b] !== fwdTriplet[b]) { diffCount++; diffIdx = b; }
+              }
+              if (diffCount !== 1) continue;
+
+              const candSeq = workingSeq.slice(0, cStart0) + newFwdTriplet + workingSeq.slice(cStart0 + 3);
+              if (countSites(candSeq) < curCount) {
+                chosenEdit = {
+                  position: cStart0 + diffIdx + 1,
+                  oldBase: fwdTriplet[diffIdx],
+                  newBase: newFwdTriplet[diffIdx],
+                  oldCodon: origCodon,
+                  newCodon: synCodon,
+                  aminoAcid: origAa,
+                  isSilent: true,
+                  strand: site.strand,
+                  originalMotif: site.matchedSeq
+                };
+                workingSeq = candSeq;
+                break;
+              }
+            }
+          }
+          if (chosenEdit) break;
+        }
+      }
+    }
+
+    // 2. Fallback for non-coding regions (or if no 1-bp silent change exists): minimal 1-bp point disruption
+    if (!chosenEdit) {
+      for (const idx0 of sitePositions0) {
+        const origBase = workingSeq[idx0];
+        for (const alt of bases) {
+          if (alt === origBase) continue;
+          const candSeq = workingSeq.slice(0, idx0) + alt + workingSeq.slice(idx0 + 1);
+          if (countSites(candSeq) < curCount) {
+            chosenEdit = {
+              position: idx0 + 1,
+              oldBase: origBase,
+              newBase: alt,
+              oldCodon: null,
+              newCodon: null,
+              aminoAcid: null,
+              isSilent: false,
+              strand: site.strand,
+              originalMotif: site.matchedSeq
+            };
+            workingSeq = candSeq;
+            break;
+          }
+        }
+        if (chosenEdit) break;
+      }
+    }
+
+    if (!chosenEdit) break;
+    edits.push(chosenEdit);
+  }
+
+  const remainingSites = findRestrictionSites(workingSeq, isCircular, targetList).length;
+
+  return {
+    success: remainingSites === 0,
+    enzyme: enzymeName,
+    recognitionSite: enzymeDef.site,
+    alreadyDomesticated: false,
+    sitesRemoved: edits.length,
+    remainingSites,
+    edits,
+    originalSequence: clean,
+    sequence: workingSeq,
+    length: workingSeq.length
   };
 }

@@ -18,6 +18,8 @@ import { FeaturesView } from './components/features-view.js';
 import { PrimersView } from './components/primers-view.js';
 import { CloningView } from './components/cloning-view.js';
 import { GelSimulator } from './components/gel-simulator.js';
+import { CrisprView } from './components/crispr-view.js';
+import { SangerView } from './components/sanger-view.js';
 import { SearchPanel } from './components/search-panel.js';
 import { showNetworkAuditModal } from './components/network-audit.js';
 
@@ -35,6 +37,8 @@ class Helix51App {
     const primerContainer = document.getElementById('view-primers');
     const cloneContainer = document.getElementById('view-cloning');
     const gelContainer = document.getElementById('view-gel');
+    const crisprContainer = document.getElementById('view-crispr');
+    const sangerContainer = document.getElementById('view-sanger');
     const searchContainer = document.getElementById('search-drawer');
     const tooltipEl = document.getElementById('global-tooltip');
 
@@ -58,6 +62,12 @@ class Helix51App {
     });
 
     this.cloningView = new CloningView(cloneContainer);
+    this.crisprView = new CrisprView(crisprContainer, () => {
+      this.switchTab('sequence');
+    });
+    this.sangerView = new SangerView(sangerContainer, () => {
+      this.switchTab('sequence');
+    });
     this.searchPanel = new SearchPanel(searchContainer);
 
     this.bindToolbarEvents();
@@ -78,7 +88,9 @@ class Helix51App {
       'features': 'view-features',
       'primers': 'view-primers',
       'cloning': 'view-cloning',
-      'gel': 'view-gel'
+      'gel': 'view-gel',
+      'crispr': 'view-crispr',
+      'sanger': 'view-sanger'
     };
 
     // Update active tab buttons

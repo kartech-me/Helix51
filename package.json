@@ -1,6 +1,6 @@
 {
   "name": "helix51",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Helix51 - Offline molecular biology suite dedicated to Rosalind Franklin (Photo 51), with circular plasmid maps, sequence editing, restriction cut visualization, primer design, cloning, and GenBank/FASTA support.",
   "type": "module",
   "main": "server.js",
@@ -30,7 +30,7 @@
     "type": "git",
     "url": "https://github.com/kartech-me/Helix51.git"
   },
-  "homepage": "https://github.com/kartech-me/Helix51#readme",
+  "homepage": "https://kartech-me.github.io/Helix51/",
   "bugs": {
     "url": "https://github.com/kartech-me/Helix51/issues"
   },

@@ -4,6 +4,8 @@
  * verifying that Helix51 remains strictly offline and private.
  */
 
+import { runScientificSelfTest } from '../bio/self-test.js';
+
 class NetworkAuditMonitor {
   constructor() {
     this.externalRequestsBlocked = 0;
@@ -67,9 +69,10 @@ class NetworkAuditMonitor {
   isExternalUrl(urlStr) {
     try {
       const parsed = new URL(urlStr, window.location.href);
-      // Only allow local origin: localhost or 127.0.0.1
+      // Allow strictly same-origin static assets or loopback hosts; block all third-party origins
       const isLocal = ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname);
-      return !isLocal;
+      const isSameOrigin = typeof window !== 'undefined' && parsed.origin === window.location.origin;
+      return !(isLocal || isSameOrigin);
     } catch (e) {
       return true; // malformed url, treat as unsafe
     }
@@ -154,6 +157,15 @@ export function showNetworkAuditModal() {
           </li>
         </ol>
 
+        <h4>In-App Scientific Validation Self-Test (Zero Network I/O):</h4>
+        <div class="self-test-box">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
+            <span class="text-secondary text-sm">Verify 10 deterministic bioinformatics invariants live in your browser (translation, digests, cut geometry, PCR, Gibson, domestication, SDM, CRISPR, Sanger).</span>
+            <button id="btn-run-scientific-selftest" class="btn btn-primary btn-small" style="white-space: nowrap;">🧪 Run Self-Test Now</button>
+          </div>
+          <div id="scientific-selftest-results"></div>
+        </div>
+
         <h4>Recent Local Operations Log:</h4>
         <div class="audit-log-container">
           ${summary.logs.length === 0
@@ -174,4 +186,26 @@ export function showNetworkAuditModal() {
       modal.style.display = 'none';
     });
   });
+
+  const selfTestBtn = modal.querySelector('#btn-run-scientific-selftest');
+  const resultsEl = modal.querySelector('#scientific-selftest-results');
+  if (selfTestBtn && resultsEl) {
+    selfTestBtn.addEventListener('click', () => {
+      const report = runScientificSelfTest();
+      resultsEl.innerHTML = `
+        <div class="selftest-summary ${report.allPassed ? 'passed' : 'failed'}">
+          ${report.allPassed ? '✓' : '⚠️'} <strong>${report.passedCount}/${report.totalCount} Scientific Invariants Passed</strong> in ${report.totalMs} ms (0 network calls)
+        </div>
+        <div class="selftest-list">
+          ${report.checks.map(c => `
+            <div class="selftest-row">
+              <span class="badge ${c.passed ? 'badge-green' : 'badge-red'}">${c.passed ? 'PASS' : 'FAIL'}</span>
+              <strong>${c.name}</strong>
+              <span class="text-secondary text-sm">${c.detail} (${c.ms} ms)</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    });
+  }
 }

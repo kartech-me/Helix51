@@ -14,7 +14,9 @@ import {
   findHomologyOverlap,
   designGibsonPrimers,
   simulateAnnealOligos,
-  simulateTACloning
+  simulateTACloning,
+  designSiteDirectedMutagenesis,
+  domesticateSequenceForGoldenGate
 } from '../bio/cloning-engine.js';
 import { cleanDnaSequence } from '../bio/dna-utils.js';
 
@@ -42,6 +44,8 @@ export class CloningView {
           <button class="pill-btn ${this.cloningMode === 'golden-gate' ? 'active' : ''}" data-mode="golden-gate">🧩 Golden Gate Assembly (Type IIS)</button>
           <button class="pill-btn ${this.cloningMode === 'anneal-oligos' ? 'active' : ''}" data-mode="anneal-oligos">🔗 Anneal Oligos (CRISPR / shRNA)</button>
           <button class="pill-btn ${this.cloningMode === 'ta-cloning' ? 'active' : ''}" data-mode="ta-cloning">🧪 TA &amp; TOPO Cloning</button>
+          <button class="pill-btn ${this.cloningMode === 'sdm' ? 'active' : ''}" data-mode="sdm">✏️ Site-Directed Mutagenesis (SDM)</button>
+          <button class="pill-btn ${this.cloningMode === 'domestication' ? 'active' : ''}" data-mode="domestication">🛡️ Golden Gate Domestication</button>
         </div>
       </div>
 
@@ -57,6 +61,10 @@ export class CloningView {
       html += this.renderAnnealOligos();
     } else if (this.cloningMode === 'ta-cloning') {
       html += this.renderTACloning();
+    } else if (this.cloningMode === 'sdm') {
+      html += this.renderSDM();
+    } else if (this.cloningMode === 'domestication') {
+      html += this.renderDomestication();
     }
 
     html += `</div></div>`;
@@ -651,9 +659,224 @@ GGTCTCACTTGATGACCATGATTACGCCAAGAGACC</textarea>
           sequence: this.cloningResult.sequence,
           features: this.cloningResult.features || []
         }, true);
-        alert('Recombinant plasmid successfully loaded into active workspace!');
+        if (window.app && window.app.showToast) {
+          window.app.showToast(`Loaded "${this.cloningResult.recombinantName}" (${this.cloningResult.length.toLocaleString()} bp) into workspace!`, 'success');
+        }
       });
     }
+
+    // SDM Design & Simulate
+    const sdmBtn = this.container.querySelector('#simulate-sdm-btn');
+    if (sdmBtn) {
+      sdmBtn.addEventListener('click', () => {
+        const mode = this.container.querySelector('#sdm-mode-select').value;
+        const method = this.container.querySelector('#sdm-method-select').value;
+        const position = parseInt(this.container.querySelector('#sdm-pos-input').value, 10) || 1;
+        const newBases = this.container.querySelector('#sdm-bases-input')?.value || '';
+        const deleteLength = parseInt(this.container.querySelector('#sdm-del-len-input')?.value, 10) || 3;
+
+        this.sdmResult = designSiteDirectedMutagenesis(state.plasmid, {
+          mode,
+          method,
+          position,
+          newBases,
+          deleteLength
+        });
+        this.cloningResult = this.sdmResult.success ? this.sdmResult : null;
+        this.render();
+      });
+    }
+
+    // Golden Gate Domestication
+    const domBtn = this.container.querySelector('#run-domestication-btn');
+    if (domBtn) {
+      domBtn.addEventListener('click', () => {
+        const enzyme = this.container.querySelector('#dom-enzyme-select').value;
+        const cdsId = this.container.querySelector('#dom-cds-select').value;
+        const plasmid = state.plasmid;
+        const feat = cdsId ? (plasmid.features || []).find(f => f.id === cdsId) : null;
+
+        this.domResult = domesticateSequenceForGoldenGate(plasmid.sequence, enzyme, {
+          isCircular: plasmid.isCircular,
+          cdsStart: feat ? feat.start : null,
+          cdsEnd: feat ? feat.end : null,
+          cdsStrand: feat ? feat.strand : 1
+        });
+        this.render();
+      });
+    }
+
+    const applyDomBtn = this.container.querySelector('#apply-domestication-btn');
+    if (applyDomBtn && this.domResult && this.domResult.success && !this.domResult.alreadyDomesticated) {
+      applyDomBtn.addEventListener('click', () => {
+        const plasmid = state.plasmid;
+        state.loadPlasmid({
+          name: `${plasmid.name}_${this.domResult.enzyme}_Domesticated`,
+          isCircular: plasmid.isCircular,
+          sequence: this.domResult.sequence,
+          features: (plasmid.features || []).map(f => ({ ...f }))
+        }, true);
+        if (window.app && window.app.showToast) {
+          window.app.showToast(`Domesticated plasmid loaded (${this.domResult.sitesRemoved} internal ${this.domResult.enzyme} site(s) removed)!`, 'success');
+        }
+      });
+    }
+  }
+
+  renderSDM() {
+    const plasmid = state.plasmid;
+    const defaultPos = state.selection.start || Math.min(100, plasmid.sequence.length);
+    const res = this.sdmResult;
+
+    let html = `<div class="card cloning-card">
+      <h3>✏️ Site-Directed Mutagenesis (SDM) Primer Designer</h3>
+      <p class="text-secondary">Design Q5 back-to-back (non-overlapping) or QuikChange overlapping mutagenic primers for point substitutions, insertions, or deletions on <strong>${this.escapeHtml(plasmid.name)}</strong> (${plasmid.sequence.length} bp).</p>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label>Mutation Type:</label>
+          <select id="sdm-mode-select">
+            <option value="substitution">Substitution (Point / Codon Change)</option>
+            <option value="insertion">Insertion (Add Bases / Tag)</option>
+            <option value="deletion">Deletion (Remove Bases)</option>
+          </select>
+        </div>
+        <div class="form-group flex-1">
+          <label>Primer Strategy:</label>
+          <select id="sdm-method-select">
+            <option value="q5">Q5 Back-to-Back (Non-Overlapping, Exponential PCR)</option>
+            <option value="quikchange">QuikChange (Overlapping Complementary Pair)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label>Target Start Position (1-based bp):</label>
+          <input type="number" id="sdm-pos-input" min="1" max="${plasmid.sequence.length}" value="${defaultPos}" />
+        </div>
+        <div class="form-group flex-1">
+          <label>New / Inserted Bases (5' → 3', e.g. CAT):</label>
+          <input type="text" id="sdm-bases-input" placeholder="e.g. CAT or G" value="CAT" />
+        </div>
+        <div class="form-group flex-1">
+          <label>Deletion Length (bp, if Deletion):</label>
+          <input type="number" id="sdm-del-len-input" min="1" max="500" value="3" />
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button id="simulate-sdm-btn" class="btn btn-primary">✏️ Design Mutagenic Primers &amp; Simulate</button>
+      </div>
+    </div>`;
+
+    if (res) {
+      if (!res.success) {
+        html += `<div class="alert-banner alert-error" style="margin-top:12px;">⚠️ ${this.escapeHtml(res.error)}</div>`;
+      } else {
+        html += `<div class="card cloning-card" style="margin-top: 14px;">
+          <h4>✓ Mutagenic Primers &amp; Mutant Construct Ready</h4>
+          <p class="text-secondary text-sm">
+            Edit at bp <strong>${res.position}</strong>: <code>${res.originalBases || '∅'}</code> → <code>${res.newBases || '∅'}</code>
+            (Δ ${res.deltaLength >= 0 ? '+' : ''}${res.deltaLength} bp • New length: <strong>${res.length.toLocaleString()} bp</strong> • Recommended Ta: <strong>${res.primers.recommendedTa} °C</strong>)
+          </p>
+          <table class="data-table" style="margin: 10px 0;">
+            <thead>
+              <tr><th>Primer</th><th>Sequence (5' → 3')</th><th>Length</th><th>Anneal Tm</th><th>GC%</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Forward SDM</strong></td>
+                <td><code class="mono-seq">${res.primers.forward.sequence}</code></td>
+                <td>${res.primers.forward.length} nt</td>
+                <td>${res.primers.forward.annealTm} °C</td>
+                <td>${res.primers.forward.gc}%</td>
+              </tr>
+              <tr>
+                <td><strong>Reverse SDM</strong></td>
+                <td><code class="mono-seq">${res.primers.reverse.sequence}</code></td>
+                <td>${res.primers.reverse.length} nt</td>
+                <td>${res.primers.reverse.annealTm} °C</td>
+                <td>${res.primers.reverse.gc}%</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="form-actions">
+            <button id="load-clone-into-workspace-btn" class="btn btn-primary">Load Mutant Plasmid into Workspace →</button>
+          </div>
+        </div>`;
+      }
+    }
+
+    return html;
+  }
+
+  renderDomestication() {
+    const plasmid = state.plasmid;
+    const cdsFeatures = (plasmid.features || []).filter(f => ['CDS', 'gene', 'insert'].includes(f.type));
+    const res = this.domResult;
+
+    let html = `<div class="card cloning-card">
+      <h3>🛡️ 1-Click Golden Gate Domestication</h3>
+      <p class="text-secondary">
+        Automatically detect and remove internal Type IIS recognition sites from <strong>${this.escapeHtml(plasmid.name)}</strong>.
+        When a coding sequence (CDS) is selected, Helix51 introduces <strong>synonymous (silent) codon mutations</strong> that eliminate internal cut sites while preserving 100% of the amino acid sequence.
+      </p>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label>Type IIS Enzyme to Clear:</label>
+          <select id="dom-enzyme-select">
+            <option value="BsaI">BsaI (GGTCTC)</option>
+            <option value="BsmBI">BsmBI (CGTCTC)</option>
+            <option value="SapI">SapI (GCTCTTC)</option>
+            <option value="BbsI">BbsI (GAAGAC)</option>
+          </select>
+        </div>
+        <div class="form-group flex-1">
+          <label>Preserve Reading Frame of CDS (Optional):</label>
+          <select id="dom-cds-select">
+            <option value="">None (Any minimal 1-bp disruption)</option>
+            ${cdsFeatures.map(f => `<option value="${f.id}">${this.escapeHtml(f.name)} (${f.start}..${f.end}, ${f.strand === -1 ? 'Rev −' : 'Fwd +'})</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button id="run-domestication-btn" class="btn btn-primary">🛡️ Scan &amp; Domesticate Internal Sites</button>
+      </div>
+    </div>`;
+
+    if (res) {
+      if (res.alreadyDomesticated) {
+        html += `<div class="card cloning-card" style="margin-top: 14px;">
+          <div class="crispr-good-banner">✓ <strong>Already Domesticated!</strong> Zero internal ${res.enzyme} (${res.recognitionSite}) sites exist in ${this.escapeHtml(plasmid.name)}.</div>
+        </div>`;
+      } else {
+        html += `<div class="card cloning-card" style="margin-top: 14px;">
+          <h4>${res.success ? '✓' : '⚠️'} Domestication Plan: ${res.sitesRemoved} ${res.enzyme} Site(s) Removed (${res.remainingSites} Remaining)</h4>
+          <table class="data-table" style="margin: 10px 0;">
+            <thead>
+              <tr><th>Position (bp)</th><th>Motif</th><th>Base Change</th><th>Codon / Protein Effect</th><th>Type</th></tr>
+            </thead>
+            <tbody>
+              ${res.edits.map(e => `<tr>
+                <td><strong>${e.position}</strong></td>
+                <td><code>${e.originalMotif}</code> (${e.strand === 1 ? '+' : '−'})</td>
+                <td><code>${e.oldBase} → ${e.newBase}</code></td>
+                <td>${e.isSilent ? `<code>${e.oldCodon} → ${e.newCodon}</code> (<strong>${e.aminoAcid}</strong> preserved)` : 'Non-coding disruption'}</td>
+                <td><span class="badge ${e.isSilent ? 'badge-green' : 'badge-gold'}">${e.isSilent ? '✓ Silent (Synonymous)' : 'Point Edit'}</span></td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+          <div class="form-actions">
+            <button id="apply-domestication-btn" class="btn btn-primary">Apply All Edits &amp; Load Domesticated Plasmid →</button>
+          </div>
+        </div>`;
+      }
+    }
+
+    return html;
   }
 
   escapeHtml(str) {
